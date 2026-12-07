@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: db            # this becomes the hostname the API uses
+spec:
+  type: ClusterIP             # internal only, which type?
+  selector:
+    app: db
+  ports:
+    - port: 3306        # port the API connects to
+      targetPort: 3306  # MySQL's port inside the container

@@ -99,6 +99,18 @@ API container  ◀── DB_HOST       (network access)   DB_PASSWORD
 (same api:v1 image built locally)
 ```
 
+Browser
+  ├── localhost:3000 → Service frontend (LoadBalancer) → 2frontend pods
+  └── localhost:5000 → Service api      (LoadBalancer) → 2 api pods
+                                                            │  db:3306
+                                                            ▼
+                                       Service db (ClusterIP, internal)
+                                                            │
+                                                         1 MySQL pod
+                                                            │
+                                                     mysql-pvc (1Gi disk)
+                                                     password from db-secret
+
 ### Local → AWS mapping
 
 | Local | AWS |
@@ -115,6 +127,66 @@ API container  ◀── DB_HOST       (network access)   DB_PASSWORD
 
 In this POC, the API creates the `items` table at startup (`init_db()` in `app.py`). This is a shortcut.
 In industry, tables are created and changed with **database migrations**: versioned SQL files kept in Git (e.g. **Alembic** for Flask), run as a CI/CD step before deploying a new API version. Changes are not made by hand in Workbench.
+
+---
+
+## Reducing Docker image size: multi-stage build (frontend)
+
+The frontend Dockerfile has **2 `FROM` lines = 2 stages**.
+
+### Stage 1: build (the "kitchen")
+```dockerfile
+FROM node:20-alpine AS build      ← image with Node.js + npm
+WORKDIR /app
+COPY package*.json ./
+RUN npm install                   ← downloads node_modules (hundreds of MB)
+COPY . .
+ARG VITE_API_URL=http://localhost:5000
+ENV VITE_API_URL=$VITE_API_URL
+RUN npm run build                 ← creates /app/dist (small HTML, JS, CSS files)
+```
+Node, npm, node_modules and the source code are needed **only to build** the app.
+
+### Stage 2: final image (the "cake box")
+```dockerfile
+FROM nginx:1.27-alpine                              ← fresh, small image
+COPY --from=build /app/dist /usr/share/nginx/html   ← take ONLY the dist folder
+EXPOSE 80
+```
+Only the built files (`dist`) are copied. Everything else from stage 1 is **thrown away**.
+
+```
+Stage 1 = kitchen   → flour, oven, pans, mess (needed to bake the cake)
+Stage 2 = cake box  → only the cake goes in the box
+The customer gets the box, not the whole kitchen.
+```
+
+### Why it matters
+| | Without multi-stage | With multi-stage |
+|---|---|---|
+| Contains | Node + npm + node_modules + source + dist | nginx + dist only |
+| Size | Several hundred MB | Small (tens of MB) |
+
+1. **Smaller image** → faster push to ECR, faster pull in Kubernetes, lower storage cost.
+2. **More secure** → no Node, npm or source code in production, so there's less to attack.
+3. **Clean** → only what's needed to run.
+
+Check with `docker images`: compare `docker-poc-frontend` with `node:20-alpine`.
+
+### Other size reducers used in this project
+- **Alpine / slim base images**: `node:20-alpine`, `nginx:1.27-alpine`, `python:3.12-slim`
+- **`.dockerignore`**: stops `node_modules`, `.git` etc. from being copied into the image
+- **`pip install --no-cache-dir`** (API Dockerfile): doesn't keep the pip download cache
+
+
+
+
+
+
+### Interview answer
+> "I used a multi-stage build for the React frontend. Stage 1 uses node:20-alpine to install dependencies and run the build. Stage 2 uses nginx:alpine and copies only the dist folder. The final image doesn't have Node, npm or node_modules, so it's much smaller and more secure."
+
+---
 
 
 Issues FIXED:

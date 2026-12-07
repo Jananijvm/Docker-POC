@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+spec:
+  type: LoadBalancer              # which type?
+  selector:
+    app: frontend             # which pods get the traffic (the label)
+  ports:
+    - port: 3000          # port the OUTSIDE uses (browser)
+      targetPort: 80    # port INSIDE the container (nginx)

@@ -9,3 +9,4 @@ venv/
 *.tfstate
 *.tfstate.backup
 *.tfvars
+k8s/db-secret.yaml

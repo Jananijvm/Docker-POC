@@ -10,6 +10,12 @@ services:
       MYSQL_USER: appuser
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
     volumes:
+      # format = storage : folder inside the container
+      # mysql_data     = real Docker volume on disk (holds the actual DB files,
+      #                  stays even after the container is deleted)
+      # /var/lib/mysql = folder inside the container where MySQL saves its data
+      # MySQL writes to /var/lib/mysql -> the files really go into mysql_data
+      # check: docker volume inspect docker-poc_mysql_data  (see "Mountpoint")
       - mysql_data:/var/lib/mysql
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD}"]

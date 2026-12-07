@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend              # name of the Deployment
+spec:
+  replicas: 2                 # how many copies (pods)
+  selector:
+    matchLabels:
+      app: frontend           # "I manage pods that have the label app=frontend"
+  template:                   # ← the pod recipe starts here
+    metadata:
+      labels:
+        app: frontend         # the label given to each pod (must match the selector above)
+    spec:
+      containers:
+        - name: frontend
+          image: docker-poc-frontend:latest          # which image
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort:  80   # port inside the container

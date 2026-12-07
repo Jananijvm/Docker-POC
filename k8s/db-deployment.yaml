@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db
+spec:
+  replicas: 1                     # ONLY 1 for a database (see note below)
+  selector:
+    matchLabels:
+      app: db
+  template:
+    metadata:
+      labels:
+        app: db
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.0
+          ports:
+            - containerPort: 3306
+          env:
+            - name: MYSQL_DATABASE        # normal value
+              value: appdb
+            - name: MYSQL_USER
+              value: appuser
+            - name: MYSQL_ROOT_PASSWORD   # value FROM the Secret
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret             # which Secret
+                  key: MYSQL_ROOT_PASSWORD    # which key inside it
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret             # which Secret
+                  key: MYSQL_PASSWORD       # which key inside it                     
+          volumeMounts:                   # WHERE inside the container
+            - name: mysql-storage
+              mountPath: /var/lib/mysql
+      volumes:                            # WHICH storage (the PVC)
+        - name: mysql-storage
+          persistentVolumeClaim:
+            claimName: mysql-pvc 
