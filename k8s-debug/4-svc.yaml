@@ -1,0 +1,36 @@
+# Debug exercise 4
+# Apply:  kubectl apply -f k8s-debug/4-svc.yaml -n debug
+# Goal:   the pod is Running, but the Service sends traffic nowhere.
+#         Test:  kubectl port-forward svc/web4 8080:8080 -n debug
+#         then open http://localhost:8080  (should show the nginx welcome page)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web4
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: web4
+  template:
+    metadata:
+      labels:
+        app: web4
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web4
+spec:
+  type: ClusterIP
+  selector:
+    app: web4
+  ports:
+    - port: 8081
+      targetPort: 80

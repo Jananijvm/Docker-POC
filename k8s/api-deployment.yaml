@@ -18,19 +18,32 @@ spec:
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 5000
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          readinessProbe:
+            httpGet:
+              path: /health          # which URL to check
+              port: 5000          # which container port
+            initialDelaySeconds: 5    # wait 5s after start before the first check
+            periodSeconds: 5          # check every 5s
+          livenessProbe:
+            httpGet:
+              path: /health 
+              port: 5000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          envFrom:                          # ← loads ALL keys from the ConfigMap
+            - configMapRef:
+                name: api-config
           env:
-            - name: DB_HOST
-              value: db           # the DB Service name
-            - name: DB_USER
-              value: appuser
-            - name: DB_NAME
-              value: appdb
-            - name: DB_PORT
-              value: "3306"
             - name: DB_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: db-secret
                   key: MYSQL_PASSWORD             # which key in the Secret has the app user's password?
-            - name: CORS_ORIGINS
-              value: http://localhost:3000           # which page is allowed to call the API?
+             

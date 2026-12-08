@@ -1,0 +1,22 @@
+# Debug exercise 1
+# Apply:  kubectl apply -f k8s-debug/1-web.yaml -n debug
+# Goal:   pod should be Running 1/1. Find out why it isn't, then fix this file.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web1
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: web1
+  template:
+    metadata:
+      labels:
+        app: web1
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 80
